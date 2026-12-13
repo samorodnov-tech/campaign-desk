@@ -6,7 +6,7 @@ import { base, useItems } from "@/lib/use-items";
 import Shell from "./Shell";
 
 type Campaign = {
-  id: string; name: string; source: string; medium: string;
+  spend: number | null; id: string; name: string; source: string; medium: string;
   destination: string; active: boolean; _count: { clicks: number };
 };
 
@@ -21,9 +21,19 @@ export default function Dashboard({ en }: { en: boolean }) {
     .sort((left, right) => right._count.clicks - left._count.clicks);
   const total = visible.reduce((sum, item) => sum + item._count.clicks, 0);
 
+  const channels = Array.from(new Set(visible.map(row => row.source))).map(channel => {
+    const rows = visible.filter(row => row.source === channel);
+    const clicks = rows.reduce((sum, row) => sum + row._count.clicks, 0);
+    const spend = rows.every(row => row.spend !== null)
+      ? rows.reduce((sum, row) => sum + (row.spend ?? 0), 0) : null;
+    return { channel, clicks, spend, cost: spend !== null && clicks ? spend / clicks : null };
+  });
+  const money = (value: number) => value.toLocaleString(en ? "en-GB" : "ru-RU", { maximumFractionDigits: 2 }) + " ₽";
+
   function downloadReport() {
-    const report = visible.map(({ name, source, medium, active, destination, _count }) => ({
-      campaign: name, source, medium, active, destination, confirmedClicks: _count.clicks,
+    const report = visible.map(({ name, source, medium, active, destination, spend, _count }) => ({
+      campaign: name, source, medium, active, destination, confirmedClicks: _count.clicks, spend,
+      costPerClick: spend !== null && _count.clicks ? spend / _count.clicks : null,
     }));
     const file = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(file);
@@ -99,11 +109,30 @@ export default function Dashboard({ en }: { en: boolean }) {
           </button>
         </div>}
         {items.length > 0 && !visible.length && <p role="status">{en ? "No matching links" : "Ссылок по этим фильтрам нет"}</p>}
+        {channels.length > 0 && <section className="costs">
+          <h3>{en ? "Cost per confirmed click" : "Цена подтверждённого перехода"}</h3>
+          {channels.map(({ channel, spend, clicks, cost }) => <div key={channel} className="line">
+            <strong>{channel}</strong>
+            <span>{spend === null ? (en ? "Enter all link costs" : "Укажите расходы по всем ссылкам") :
+              clicks ? money(spend) + " / " + clicks : (en ? "No clicks yet" : "Пока нет переходов")}</span>
+            <b>{cost === null ? "—" : money(cost)}</b>
+          </div>)}
+        </section>}
         {visible.map(row => {
           const path = base + "/r/" + row.id;
           return <article className="row" key={row.id}>
             <div className="line"><h3>{row.name}</h3><strong>{row._count.clicks}</strong></div>
             <p>{row.source} / {row.medium} · {new URL(row.destination).hostname}</p>
+            <form className="spend" key={row.spend ?? "unknown"} onSubmit={async event => {
+              event.preventDefault();
+              const value = new FormData(event.currentTarget).get("spend");
+              await sync({ id: row.id, spend: value === "" ? null : Number(value) });
+            }}>
+              <label>{en ? "Total spend, ₽" : "Расход за всё время, ₽"}
+                <input name="spend" defaultValue={row.spend ?? ""} type="number" min="0" max="1000000000" placeholder="—" />
+              </label>
+              <button disabled={pending}>{en ? "Save" : "Сохранить"}</button>
+            </form>
             <meter aria-label={row.name} value={row._count.clicks} max={total || 1} />
             <div className="line">
               {row.active && <>

@@ -8,6 +8,7 @@ datasource db {
 }
 
 model Campaign {
+  spend Int?
   id          String   @id @default(uuid())
   owner       String
   name        String

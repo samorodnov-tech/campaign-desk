@@ -3,6 +3,7 @@ import { db } from "./db";
 
 const tag = z.string().trim().min(1).max(80);
 const input = z.union([
+  z.object({ id: z.uuid(), spend: z.int().min(0).max(1000000000).nullable() }),
   z.object({ action: z.literal("portfolio-example") }),
   z.object({ id: z.uuid(), active: z.boolean() }),
   z.object({
@@ -27,7 +28,8 @@ export async function save(owner: string, body: unknown) {
     return true;
   }
   if ("id" in data) {
-    const updated = await db.campaign.updateMany({ where: { id: data.id, owner }, data: { active: data.active } });
+    const changes = "spend" in data ? { spend: data.spend } : { active: data.active };
+    const updated = await db.campaign.updateMany({ where: { id: data.id, owner }, data: changes });
     return updated.count === 1;
   }
   const { url, name, medium, source } = data;
@@ -47,7 +49,7 @@ function taggedUrl(url: string, { name, medium, source }: { name: string; medium
 export function list(owner: string) {
   return db.campaign.findMany({
     where: { owner }, orderBy: { createdAt: "desc" },
-    select: { id: true, name: true, source: true, medium: true, destination: true, active: true,
+    select: { spend: true, id: true, name: true, source: true, medium: true, destination: true, active: true,
       _count: { select: { clicks: true } } },
   });
 }

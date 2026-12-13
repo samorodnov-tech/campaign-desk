@@ -98,3 +98,9 @@ details[open] summary { margin-bottom:12px }
   gap: 10px;
   align-items: end;
 }
+.costs { background:var(--ink); color:white; padding:18px; border-radius:12px; overflow-wrap:anywhere; }
+.costs .line { margin-top:10px; border-top:1px solid #ffffff40; padding-top:10px; }
+.costs span { font-size:13px; color:#d0ebda; }
+.costs b { font-size:21px; }
+.spend { margin:12px 0; grid-template-columns:1fr auto; align-items:end; }
+@media(max-width:480px) { .spend { grid-template-columns:1fr; } }
