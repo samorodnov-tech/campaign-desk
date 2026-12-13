@@ -79,3 +79,22 @@ details[open] summary { margin-bottom:12px }
   .grid { grid-template-columns:100% }
   button,.button { padding-inline:10px }
 }
+
+.campaign-scenario {
+  margin: 24px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: #dbf0e2;
+  border-radius: 14px;
+  padding: 20px;
+}
+.campaign-scenario p { max-width: 590px; margin-top: 6px; }
+.campaign-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 10px;
+  align-items: end;
+}
