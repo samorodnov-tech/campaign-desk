@@ -1,0 +1,32 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Campaign {
+  id          String   @id @default(uuid())
+  owner       String
+  name        String
+  source      String
+  medium      String
+  destination String
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  clicks      Click[]
+
+  @@unique([owner, destination])
+  @@index([owner, createdAt])
+}
+
+model Click {
+  id         String   @id @default(uuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+  createdAt  DateTime @default(now())
+
+  @@index([campaignId, createdAt])
+}
